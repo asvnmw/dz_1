@@ -3,7 +3,7 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import get_current_user
@@ -20,22 +20,19 @@ async def get_summary(
     _user: Annotated[str, Depends(get_current_user)],
 ) -> SummaryOut:
     """Сводка: всего выдач, активных, просроченных, топ книг."""
-    total_loans = (await session.execute(select(func.count(Loan.id)))).scalar_one()
-
-    active_loans = (
-        await session.execute(
-            select(func.count(Loan.id)).where(Loan.returned_at.is_(None))
-        )
-    ).scalar_one()
-
+    # Один запрос вместо трёх: условная агрегация
     today = date.today()
-    overdue_loans = (
-        await session.execute(
-            select(func.count(Loan.id))
-            .where(Loan.returned_at.is_(None))
-            .where(Loan.due_at < today)
-        )
-    ).scalar_one()
+    stats_stmt = text("""
+        SELECT 
+            COUNT(*) AS total_loans,
+            COUNT(*) FILTER (WHERE returned_at IS NULL) AS active_loans,
+            COUNT(*) FILTER (WHERE returned_at IS NULL AND due_at < :today) AS overdue_loans
+        FROM loans
+    """)
+    stats = (await session.execute(stats_stmt, {"today": today})).one()
+    total_loans = stats.total_loans
+    active_loans = stats.active_loans
+    overdue_loans = stats.overdue_loans
 
     # Топ-10 книг по числу выдач.
     top_stmt = (
