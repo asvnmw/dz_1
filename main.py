@@ -9,6 +9,7 @@ from app.routers import loans as loans_router
 from app.routers import pages as pages_router
 from app.routers import readers as readers_router
 from app.routers import summary as summary_router
+from app.routers import files as files_router
 
 # Включаем журнал SQL, если задана переменная окружения SQL_LOG=1
 if os.getenv("SQL_LOG") == "1":
@@ -40,3 +41,4 @@ app.include_router(loans_router.router)
 app.include_router(readers_router.router)
 app.include_router(books_router.router)
 app.include_router(summary_router.router)
+app.include_router(files_router.router)
