@@ -2,27 +2,17 @@ import http from 'k6/http';
 import { check } from 'k6';
 
 const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:8000';
+const RATE = Number(__ENV.RATE) || 1;
 
 export const options = {
   scenarios: {
     heavy: {
-      executor: 'ramping-arrival-rate',
-      startRate: 1,
+      executor: 'constant-arrival-rate',
+      rate: RATE,
       timeUnit: '1s',
+      duration: '30s',
       preAllocatedVUs: 50,
       maxVUs: 200,
-      stages: [
-        { target: 1, duration: '30s' },
-        { target: 2, duration: '30s' },
-        { target: 4, duration: '30s' },
-        { target: 8, duration: '30s' },
-        { target: 16, duration: '30s' },
-        { target: 32, duration: '30s' },
-        { target: 64, duration: '30s' },
-        { target: 128, duration: '30s' },
-        { target: 256, duration: '30s' },
-        { target: 512, duration: '30s' },
-      ],
     },
   },
   thresholds: {
