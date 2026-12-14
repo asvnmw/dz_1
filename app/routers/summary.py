@@ -20,10 +20,11 @@ async def get_summary(
     _user: Annotated[str, Depends(get_current_user)],
 ) -> SummaryOut:
     """Сводка: всего выдач, активных, просроченных, топ книг."""
-    # Один запрос вместо трёх: условная агрегация
     today = date.today()
+
+    # Один запрос вместо трёх: условная агрегация
     stats_stmt = text("""
-        SELECT 
+        SELECT
             COUNT(*) AS total_loans,
             COUNT(*) FILTER (WHERE returned_at IS NULL) AS active_loans,
             COUNT(*) FILTER (WHERE returned_at IS NULL AND due_at < :today) AS overdue_loans
@@ -34,7 +35,7 @@ async def get_summary(
     active_loans = stats.active_loans
     overdue_loans = stats.overdue_loans
 
-    # Топ-10 книг по числу выдач.
+    # Топ-10 книг по числу выдач
     top_stmt = (
         select(Book.id, Book.title, func.count(Loan.id).label("loan_count"))
         .join(Copy, Copy.book_id == Book.id)
